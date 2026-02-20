@@ -1,7 +1,10 @@
+import { fetchProfile } from './profile-api.js';
+
 const userInput = document.getElementById('userInput');
 const chatContainer = document.getElementById('chatContainer');
 const sendBtn = document.getElementById('sendBtn');
 const chatList = document.getElementById('chatList');
+const settingsLink = document.getElementById('settingsLink');
 let ws = null, isConnected = false, currentChatId = null;
 let chats = JSON.parse(localStorage.getItem('chats') || '{}');
 let loadingMessageElement = null;
@@ -256,10 +259,29 @@ function escapeHtml(text) {
 
 function parseMarkdown(text) { return marked.parse(text); }
 
+
+async function showProfile() {
+    try {
+        const profile = await fetchProfile();
+        const profileName = profile.name || profile.username || 'Unknown user';
+        const profileEmail = profile.email ? `\nEmail: ${profile.email}` : '';
+        addMessage(`Profile loaded for ${escapeHtml(profileName)}${escapeHtml(profileEmail)}`, 'assistant');
+    } catch (error) {
+        addMessage(`Error loading profile: ${escapeHtml(error.message)}`, 'assistant');
+    }
+}
+
 // ✅ Initialize
 function initialize() {
     console.log('🚀 Initializing MiraAI...');
     connectWebSocket();
+
+    if (settingsLink) {
+        settingsLink.addEventListener('click', async (event) => {
+            event.preventDefault();
+            await showProfile();
+        });
+    }
     const chatIds = Object.keys(chats);
     if (chatIds.length > 0) {
         const lastChat = Object.values(chats).sort((a, b) => new Date(b.created) - new Date(a.created))[0];
@@ -270,3 +292,9 @@ function initialize() {
 }
 
 initialize();
+
+window.startNewChat = startNewChat;
+window.handleFileUpload = handleFileUpload;
+window.handleKeyPress = handleKeyPress;
+window.sendMessage = sendMessage;
+window.deleteChat = deleteChat;
